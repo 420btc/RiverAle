@@ -2,7 +2,9 @@ import * as T from 'three';
 import { R, rnd, L, ren, scene, cam, sun, cx, hw } from './core';
 import { wind, chunks, orbs, islands, ramps, TAU, makeChunk, dropChunk } from './world';
 import { girl, pivot, body, arms, legs, scarf, neck, mirror, parts, mparts } from './skater';
-import { snow, spray, burst, halo, line, flakes, glints, mark, ti } from './effects';
+import { charUpdate, isClassic } from './characters';
+import { initSteps, skateSteps } from './audio';
+import { snow, spray, burst, halo, line, flakes, glints, mark, endStroke, ti } from './effects';
 
 const keys: Record<string, number> = {};
 let ptr = null,
@@ -40,6 +42,7 @@ function sound() {
     gain.gain.value = 0;
     s.connect(f).connect(gain).connect(ac.destination);
     s.start();
+    initSteps(ac);
   } catch (e) {}
 }
 const POSE: Record<string, [string, number]> = {
@@ -217,48 +220,61 @@ function tick() {
   const sp = Math.hypot(vx, vz);
   dist = Math.max(dist, -z);
   stride += dt * (push ? 6 : 0);
+  skateSteps(!!push && y === 0 && !fallen && sp > 0.6, stride);
   const sw = push ? Math.sin(stride) : 0;
   girl.position.set(x, y, z);
   girl.rotation.y = h + (air ? air.spin : 0);
   pivot.rotation.x = air && air.flip ? air.flip * Math.min(1, air.fp) * TAU : fallen ? 1.4 : 0;
   pivot.position.y = fallen ? 0.45 : 1.2;
   body.rotation.set(Math.min(sp * 0.028, 0.26), 0, turn * Math.min(sp * 0.04, 0.32));
-  legs.forEach((l, i) => {
-    const s = i ? 1 : -1;
-    l.rotation.set(sw * s * 0.45, 0, s * Math.max(0, sw * s) * 0.3);
-  });
-  arms.forEach((a, i) => {
-    const s = i ? 1 : -1;
-    a.rotation.set(-sw * s * 0.5, 0, s * (y > 0 ? 1.6 : 0.55 + Math.sin(t * 2) * 0.06));
-  });
-  const P = air && air.pt > 0 && air.pose;
-  if (P) {
-    const [l0, l1] = legs,
-      [a0, a1] = arms;
-    if (P === 'KeyQ') {
-      l0.rotation.set(-1.5, 0, 0);
-      l1.rotation.set(1.5, 0, 0);
-      a0.rotation.z = -1.7;
-      a1.rotation.z = 1.7;
+  if (isClassic()) {
+    legs.forEach((l, i) => {
+      const s = i ? 1 : -1;
+      l.rotation.set(sw * s * 0.45, 0, s * Math.max(0, sw * s) * 0.3);
+    });
+    arms.forEach((a, i) => {
+      const s = i ? 1 : -1;
+      a.rotation.set(-sw * s * 0.5, 0, s * (y > 0 ? 1.6 : 0.55 + Math.sin(t * 2) * 0.06));
+    });
+    const P = air && air.pt > 0 && air.pose;
+    if (P) {
+      const [l0, l1] = legs,
+        [a0, a1] = arms;
+      if (P === 'KeyQ') {
+        l0.rotation.set(-1.5, 0, 0);
+        l1.rotation.set(1.5, 0, 0);
+        a0.rotation.z = -1.7;
+        a1.rotation.z = 1.7;
+      }
+      if (P === 'KeyE') {
+        l0.rotation.x = -0.7;
+        l1.rotation.x = 1.9;
+        a1.rotation.set(1.3, 0, 0.2);
+      }
+      if (P === 'KeyR') {
+        l0.rotation.z = -0.9;
+        l1.rotation.z = 0.9;
+        a0.rotation.z = -2.4;
+        a1.rotation.z = 2.4;
+      }
+      if (P === 'KeyF') {
+        l1.rotation.set(2.6, 0, 0);
+        a0.rotation.set(2.8, 0, -0.2);
+        a1.rotation.set(2.8, 0, 0.2);
+      }
+      burst(x, z, 0, 0, 2, 1, y + 1);
     }
-    if (P === 'KeyE') {
-      l0.rotation.x = -0.7;
-      l1.rotation.x = 1.9;
-      a1.rotation.set(1.3, 0, 0.2);
-    }
-    if (P === 'KeyR') {
-      l0.rotation.z = -0.9;
-      l1.rotation.z = 0.9;
-      a0.rotation.z = -2.4;
-      a1.rotation.z = 2.4;
-    }
-    if (P === 'KeyF') {
-      l1.rotation.set(2.6, 0, 0);
-      a0.rotation.set(2.8, 0, -0.2);
-      a1.rotation.set(2.8, 0, 0.2);
-    }
-    burst(x, z, 0, 0, 2, 1, y + 1);
-  }
+  } else
+    charUpdate({
+      sp,
+      push,
+      turn,
+      brake: !!(keys.ArrowDown || keys.KeyS),
+      air,
+      stride,
+      t,
+      dt,
+    });
   parts.forEach((o, i) => {
     const m = mparts[i];
     m.position.copy(o.position);
@@ -292,6 +308,7 @@ function tick() {
       }
     } else feet[i] = null;
   });
+  if (!feet[0] && !feet[1]) endStroke();
   if (ti !== t0)
     for (const { a } of [halo, line]) {
       a.updateRange =
@@ -368,7 +385,7 @@ function tick() {
   look.lerp(hit.set(x + vx * 0.4, 0, z + vz * 0.4 - 1), 1 - Math.exp(-2.5 * dt));
   cam.position.set(look.x + 12, 25, look.z + 25);
   cam.lookAt(look);
-  sun.position.set(x - 22, 24, z - 10);
+  sun.position.set(x - 26, 23, z - 4);
   sun.target.position.set(x, 0, z);
   document.getElementById('score').textContent =
     `${Math.round(dist)} m de viaje, ${lights} luces, ${points} puntos`;

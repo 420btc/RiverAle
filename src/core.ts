@@ -20,12 +20,13 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
-scene.add(new T.HemisphereLight(0xb9c4ff, 0x75506a, 0.75));
-const sun = new T.DirectionalLight(0xffc9a8, 0.75);
+scene.add(new T.HemisphereLight(0xb9c4ff, 0x75506a, 0.55));
+const sun = new T.DirectionalLight(0xffe9cf, 1.15);
 sun.castShadow = true;
 sun.shadow.mapSize.setScalar(innerWidth > 900 ? 4096 : 2048);
-Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, far: 100 });
-sun.shadow.bias = -0.001;
+Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, far: 130 });
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 
 const mat = (c: number, o?: object) => new T.MeshLambertMaterial(Object.assign({ color: c }, o));

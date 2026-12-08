@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { R, rnd, L, ren, canvas, mat } from './core';
+import { R, rnd, L, ren, canvas } from './core';
 
 const [ic, g] = canvas(2048);
 g.scale(2, 2);
@@ -56,14 +56,16 @@ for (let i = 0; i < 34; i++) {
     g.stroke();
   });
 }
-for (let i = 0; i < 130; i++) {
-  const r = R() < 0.9 ? rnd(2, 9) : rnd(12, 24);
+// burbujas reducidas a detalles sutiles (sin efecto de derretido)
+for (let i = 0; i < 22; i++) {
+  const r = R() < 0.9 ? rnd(2, 6) : rnd(8, 14);
   wrap(() => {
-    g.fillStyle = '#a9d4e038';
+    g.fillStyle = '#a9d4e01c';
     g.beginPath();
     g.arc(0, 0, r, 0, 7);
     g.fill();
-    g.strokeStyle = '#dff4ff45';
+    g.strokeStyle = '#dff4ff28';
+    g.lineWidth = 0.6;
     g.stroke();
   });
 }
@@ -71,7 +73,15 @@ const iceTex = new T.CanvasTexture(ic);
 iceTex.wrapS = iceTex.wrapT = T.RepeatWrapping;
 iceTex.repeat.set(5, 1);
 iceTex.anisotropy = ren.capabilities.getMaxAnisotropy();
-const iceMat = mat(0xffffff, { map: iceTex, transparent: true, opacity: 0.86 });
+// cristal con brillo sutil que conserva el detalle de la textura
+const iceMat = new T.MeshStandardMaterial({
+  map: iceTex,
+  color: 0xffffff,
+  roughness: 0.3,
+  metalness: 0.1,
+  transparent: true,
+  opacity: 0.88,
+});
 const plane = new T.PlaneGeometry(200, L);
 
 export { iceMat, plane };

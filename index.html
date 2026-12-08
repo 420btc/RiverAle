@@ -11,6 +11,13 @@
 <div id="hud"><h1>Río de escarcha</h1><div id="score"></div></div>
 <div id="help">Mantén pulsado para patinar hacia el cursor, o usa las flechas / WASD. Espacio para saltar. En el aire: ← → giran, ↑ ↓ hacen mortales. Los montículos azules te lanzan más alto.</div>
 <div id="toast" aria-live="polite"></div>
+<div id="chars">
+  <button id="charBtn" aria-expanded="false">Personaje</button>
+  <div id="charList">
+    <button data-c="classic" class="on">Clásica</button>
+    <button data-c="ice">Patinadora 3D</button>
+  </div>
+</div>
 <div id="bar"><button data-k="Space">Saltar</button><button data-k="Spin">Giro ← →</button><button data-k="ArrowUp">Mortal ↑</button><button data-k="ArrowDown">Mortal atrás ↓</button><button data-k="KeyQ">Spagat Q</button><button data-k="KeyE">Agarre E</button><button data-k="KeyR">Estrella R</button><button data-k="KeyF">Biellmann F</button></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
